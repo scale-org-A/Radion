@@ -1,0 +1,32 @@
+# Dependencies & build output
+frontend/node_modules/
+frontend/.next/
+backend/target/
+
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# GitHub modernization tool sessions (generated locally)
+.github/modernize/
+
+# Mailbox data archives & analysis output
+*.mbox
+radion-analysis.json
+radion-analysis-part-*.json
+manifest.json
+*.tmp
+

@@ -1,0 +1,65 @@
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER?Missing POSTGRES_USER in environment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD?Missing POSTGRES_PASSWORD in environment}
+      POSTGRES_DB: ${POSTGRES_DB?Missing POSTGRES_DB in environment}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${POSTGRES_DB?Missing POSTGRES_DB in environment}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER?Missing POSTGRES_USER in environment}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD?Missing POSTGRES_PASSWORD in environment}
+      - GEMINI_API_KEY=${GEMINI_API_KEY?Missing GEMINI_API_KEY in environment}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite-preview}
+      - GEMINI_FALLBACK_MODELS=${GEMINI_FALLBACK_MODELS:-gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID?Missing GOOGLE_CLIENT_ID in environment}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET?Missing GOOGLE_CLIENT_SECRET in environment}
+      - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI?Missing GOOGLE_REDIRECT_URI in environment}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY?Missing ENCRYPTION_KEY in environment}
+      - FRONTEND_URL=${FRONTEND_URL?Missing FRONTEND_URL in environment}
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL?Missing NEXT_PUBLIC_API_URL in environment}
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL?Missing NEXT_PUBLIC_API_URL in environment}
+      - INTERNAL_API_URL=${INTERNAL_API_URL?Missing INTERNAL_API_URL in environment}
+      - NEXTAUTH_URL=${NEXTAUTH_URL?Missing NEXTAUTH_URL in environment}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET?Missing NEXTAUTH_SECRET in environment}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID?Missing GOOGLE_CLIENT_ID in environment}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET?Missing GOOGLE_CLIENT_SECRET in environment}
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2.7.6-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN_NAME=${DOMAIN_NAME?Missing DOMAIN_NAME in environment}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
